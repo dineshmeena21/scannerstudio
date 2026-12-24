@@ -1,0 +1,53 @@
+name: iPhone build checks
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ['ios-app/**', 'scripts/**', '.github/workflows/ios-build.yml']
+  pull_request:
+    paths: ['ios-app/**', 'scripts/**', '.github/workflows/ios-build.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Show Apple toolchain
+        run: xcodebuild -version
+      - name: Run protocol and history tests
+        run: swift test --package-path ios-app
+      - name: Validate project resources
+        run: python3 scripts/validate_project.py
+      - name: Compile iPhone Simulator app
+        run: >-
+          xcodebuild -project ios-app/ScannerStudio.xcodeproj -scheme ScannerStudio
+          -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build/simulator CODE_SIGNING_ALLOWED=NO build
+      - name: Compile physical iPhone app (unsigned)
+        run: >-
+          xcodebuild -project ios-app/ScannerStudio.xcodeproj -scheme ScannerStudio
+          -configuration Release -sdk iphoneos -destination 'generic/platform=iOS'
+          -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO build
+      - name: Package compiled apps
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent build/simulator/Build/Products/Debug-iphonesimulator/ScannerStudio.app build/ScannerStudio-Simulator.zip
+          ditto -c -k --sequesterRsrc --keepParent build/device/Build/Products/Release-iphoneos/ScannerStudio.app build/ScannerStudio-iPhone-UNSIGNED.zip
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ScannerStudio-compiled-apps-UNSIGNED
+          path: build/ScannerStudio-*.zip
+          retention-days: 14
+          if-no-files-found: error
+      - name: Launch the app on an available iPhone simulator
+        run: python3 scripts/smoke_simulator.py
+      - name: Save the first screen
+        uses: actions/upload-artifact@v6
+        with:
+          name: ScannerStudio-iPhone-first-screen
+          path: build/ScannerStudio.png
+          retention-days: 14
+          if-no-files-found: error

@@ -1,0 +1,16 @@
+SCANNER STUDIO FOR IPHONE — 0.9.0 SOURCE PREVIEW
+
+This is an Xcode source project, not an installable iPhone IPA.
+16 Swift core tests passed. Full iOS compilation and device testing remain.
+
+YOU USE WINDOWS:
+1. Read WINDOWS-BUILD.md.
+2. Go to https://github.com/dineshmeena21/scannerstudio/actions
+3. Run Actions > iPhone build checks to compile on a hosted Mac.
+4. An installable build still needs your Apple signing setup.
+
+YOUR EXISTING PC APP:
+Keep using the existing Scanner Studio Windows receiver.
+The iPhone source is designed for its existing local Wi-Fi protocol.
+
+See README.md for features and VALIDATION.md for checks and limitations.
