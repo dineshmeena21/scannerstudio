@@ -1,0 +1,11 @@
+.DS_Store
+ios-app/.build/
+build/
+*.xcuserstate
+xcuserdata/
+*.p12
+*.mobileprovision
+*.p8
+*.ipa
+*.xcarchive
+__pycache__/
