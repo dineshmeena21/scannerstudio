@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
@@ -36,6 +36,18 @@ jobs:
         run: |
           ditto -c -k --sequesterRsrc --keepParent build/simulator/Build/Products/Debug-iphonesimulator/ScannerStudio.app build/ScannerStudio-Simulator.zip
           ditto -c -k --sequesterRsrc --keepParent build/device/Build/Products/Release-iphoneos/ScannerStudio.app build/ScannerStudio-iPhone-UNSIGNED.zip
+          mkdir -p build/Payload
+          ditto build/device/Build/Products/Release-iphoneos/ScannerStudio.app build/Payload/ScannerStudio.app
+          lipo build/Payload/ScannerStudio.app/ScannerStudio -verify_arch arm64
+          ditto -c -k --norsrc --keepParent build/Payload build/ScannerStudio-iPhone-UNSIGNED.ipa
+          unzip -tq build/ScannerStudio-iPhone-UNSIGNED.ipa
+      - name: Save device IPA for local signing
+        uses: actions/upload-artifact@v6
+        with:
+          name: ScannerStudio-iPhone-UNSIGNED
+          path: build/ScannerStudio-iPhone-UNSIGNED.ipa
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v6
         with:
           name: ScannerStudio-compiled-apps-UNSIGNED
