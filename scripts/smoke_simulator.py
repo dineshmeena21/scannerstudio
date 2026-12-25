@@ -2,11 +2,10 @@
 import json
 import plistlib
 import subprocess
-import sys
 import time
 from pathlib import Path
 
-app = Path("build/simulator/Build/Products/Debug-iphonesimulator/ScannerStudio.app").resolve()
+app = Path("build/ScannerStudio.app").resolve()
 
 def sim(*args, timeout=180):
     return subprocess.check_output(["xcrun", "simctl", *args], text=True, timeout=timeout).strip()
@@ -17,21 +16,15 @@ for runtime, phones in devices.items():
     if ".iOS-" not in runtime:
         continue
     version = tuple(int(i) for i in runtime.split(".iOS-")[-1].split("-") if i.isdigit())
-    if not version or version[0] < 17:
+    if not version or version[0] not in (17, 18):
         continue
     for phone in phones:
         if phone["name"].startswith("iPhone") and phone.get("isAvailable", True):
             choices.append((version, phone["name"], phone["udid"]))
 if not choices:
-    raise SystemExit("No iPhone simulator with iOS 17 or newer was found.")
+    raise SystemExit("No iPhone simulator for Xcode 16.4 was found.")
 version, name, udid = max(choices)
 print("Testing", name, "with iOS", ".".join(map(str, version)), flush=True)
-if "--boot" in sys.argv:
-    if not any(phone["udid"] == udid and phone["state"] == "Booted"
-               for phones in devices.values() for phone in phones):
-        sim("boot", udid)
-    sys.exit(0)
-
 bundle = plistlib.loads((app / "Info.plist").read_bytes())["CFBundleIdentifier"]
 # A cold simulator can take several minutes to run its first data migration.
 subprocess.run(["xcrun", "simctl", "bootstatus", udid, "-b"], timeout=720, check=True)
