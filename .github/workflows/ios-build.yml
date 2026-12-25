@@ -18,6 +18,9 @@ jobs:
       - uses: actions/checkout@v6
       - name: Show Apple toolchain
         run: xcodebuild -version
+      - name: Start simulator while Xcode builds the app
+        continue-on-error: true
+        run: python3 scripts/smoke_simulator.py --boot
       - name: Run protocol and history tests
         run: swift test --package-path ios-app
       - name: Validate project resources
